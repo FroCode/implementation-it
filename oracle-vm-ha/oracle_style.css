@@ -1,0 +1,83 @@
+/* Oracle VM HA Theme Overrides */
+/* Extends ../report/style.css with Oracle-branded colours and component adjustments */
+
+:root {
+  --oracle-primary: #c0392b;
+  --oracle-accent:  #e67e22;
+  --oracle-accent-glow: rgba(230, 126, 34, 0.3);
+  --oracle-storage: #2980b9;
+}
+
+/* Oracle gradient text utility */
+.oracle-gradient {
+  background: linear-gradient(135deg, var(--oracle-primary) 0%, var(--oracle-accent) 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.oracle-icon-color { color: var(--oracle-accent); }
+
+/* Oracle-branded primary button */
+.btn-oracle {
+  background: linear-gradient(135deg, var(--oracle-primary), var(--oracle-accent));
+  color: white;
+  box-shadow: 0 0 18px var(--oracle-accent-glow);
+  border: none;
+}
+.btn-oracle:hover {
+  filter: brightness(1.15);
+  box-shadow: 0 0 28px rgba(230, 126, 34, 0.5);
+}
+
+.btn-oracle-success {
+  background: var(--success);
+  color: white;
+  border: none;
+}
+.btn-oracle-success:hover {
+  background: #0fb27a;
+}
+
+/* Active nav link oracle colour override */
+.oracle-theme .nav-link.active {
+  color: var(--oracle-accent);
+  background-color: rgba(230, 126, 34, 0.1);
+}
+
+/* Server node active SVG state */
+.ovm-node-active rect {
+  stroke: #22c55e;
+  filter: drop-shadow(0 0 8px rgba(34, 197, 94, 0.45));
+}
+
+.ovm-node-failed rect {
+  stroke: var(--danger);
+  filter: drop-shadow(0 0 8px rgba(239, 68, 68, 0.45));
+}
+
+.ovm-node-restarting rect {
+  stroke: var(--warning);
+  filter: drop-shadow(0 0 8px rgba(245, 158, 11, 0.45));
+}
+
+/* Heartbeat pulse animation */
+@keyframes heartbeat-pulse {
+  0%, 100% { opacity: 0; transform: scale(0.6); }
+  50%       { opacity: 1; transform: scale(1.4); }
+}
+
+.hb-active {
+  animation: heartbeat-pulse 1.2s ease-in-out infinite;
+}
+
+/* Storage status colour variants */
+.storage-ok    { fill: #6dd5fa; }
+.storage-error { fill: #f87171; }
+
+/* Print: force Oracle theme to paper */
+@media print {
+  .oracle-gradient {
+    -webkit-text-fill-color: #c0392b;
+  }
+  .oracle-icon-color { color: #c0392b !important; }
+}

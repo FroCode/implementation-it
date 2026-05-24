@@ -1,0 +1,843 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lab Report: High-Availability VMs using Azure Availability Sets</title>
+  <!-- Google Fonts: Inter and Outfit -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <!-- FontAwesome for icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="dark-theme">
+  <!-- Interactive Header -->
+  <header class="app-header no-print">
+    <div class="header-container">
+      <div class="logo">
+        <i class="fa-solid fa-cloud-bolt text-gradient"></i>
+        <span>Azure <span class="semi-bold text-gradient">HA-Sim</span></span>
+      </div>
+      <nav class="header-nav">
+        <a href="#simulator" class="nav-link active"><i class="fa-solid fa-desktop"></i> Simulator</a>
+        <a href="#report-doc" class="nav-link"><i class="fa-solid fa-file-invoice"></i> Lab Report</a>
+        <a href="#code-sec" class="nav-link"><i class="fa-solid fa-code"></i> IaC Code</a>
+      </nav>
+      <div class="actions">
+        <button id="print-btn" class="btn btn-primary"><i class="fa-solid fa-print"></i> Save/Print Report</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="main-content">
+    
+    <!-- SECTION 1: INTERACTIVE SIMULATOR (HIDDEN IN PRINT) -->
+    <section id="simulator" class="section-container no-print">
+      <div class="section-header">
+        <h2 class="section-title">High-Availability Cloud Simulator</h2>
+        <p class="section-subtitle">Interact with the Azure Availability Set below to simulate faults, reboots, and load balancing.</p>
+      </div>
+
+      <div class="simulator-grid">
+        <!-- Control Center -->
+        <div class="card control-card">
+          <div class="card-header">
+            <h3><i class="fa-solid fa-sliders"></i> Control Center</h3>
+          </div>
+          <div class="card-body">
+            <div class="simulation-controls">
+              <div class="control-group">
+                <label>Traffic Generator</label>
+                <button id="toggle-traffic" class="btn btn-success w-100">
+                  <i class="fa-solid fa-play"></i> Start Traffic Flow
+                </button>
+              </div>
+              
+              <div class="control-group">
+                <label>Simulate Faults (Fault Domains)</label>
+                <div class="btn-grid">
+                  <button id="fail-fd0" class="btn btn-outline-danger">
+                    <i class="fa-solid fa-triangle-exclamation"></i> Fail Rack FD0
+                  </button>
+                  <button id="fail-fd1" class="btn btn-outline-danger">
+                    <i class="fa-solid fa-triangle-exclamation"></i> Fail Rack FD1
+                  </button>
+                </div>
+              </div>
+
+              <div class="control-group">
+                <label>Simulate Azure Updates (Update Domains)</label>
+                <div class="btn-grid">
+                  <button id="update-ud0" class="btn btn-outline-warning">
+                    <i class="fa-solid fa-arrows-rotate"></i> Reboot UD0
+                  </button>
+                  <button id="update-ud1" class="btn btn-outline-warning">
+                    <i class="fa-solid fa-arrows-rotate"></i> Reboot UD1
+                  </button>
+                </div>
+              </div>
+
+              <div class="control-group">
+                <label>Virtual Machine Controls</label>
+                <div class="btn-grid">
+                  <button id="toggle-vm1" class="btn btn-outline-info">
+                    <i class="fa-solid fa-power-off"></i> Toggle VM1
+                  </button>
+                  <button id="toggle-vm2" class="btn btn-outline-info">
+                    <i class="fa-solid fa-power-off"></i> Toggle VM2
+                  </button>
+                </div>
+              </div>
+
+              <button id="reset-sim" class="btn btn-secondary w-100 mt-2">
+                <i class="fa-solid fa-rotate-left"></i> Reset Simulation
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Interactive Diagram -->
+        <div class="card diagram-card">
+          <div class="card-header">
+            <h3><i class="fa-solid fa-network-wired"></i> Architecture Diagram & Live Flow</h3>
+          </div>
+          <div class="card-body diagram-wrapper" id="svg-container">
+            <!-- Inline SVG Diagram representing VNet, Load Balancer, Availability Set, and VMs -->
+            <svg viewBox="0 0 800 450" width="100%" height="100%" id="network-svg">
+              <!-- Grid background -->
+              <defs>
+                <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+                  <path d="M 40 0 L 0 0 0 40" fill="none" stroke="rgba(255,255,255,0.03)" stroke-width="1"/>
+                </pattern>
+                <linearGradient id="blue-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#0072c6" />
+                  <stop offset="100%" stop-color="#00c6ff" />
+                </linearGradient>
+                <linearGradient id="purple-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#7928CA" />
+                  <stop offset="100%" stop-color="#FF0080" />
+                </linearGradient>
+              </defs>
+              <rect width="100%" height="100%" fill="url(#grid)" rx="8"/>
+
+              <!-- Outer Boundary: Azure VNet -->
+              <rect x="180" y="30" width="580" height="390" rx="10" fill="none" stroke="rgba(0, 198, 255, 0.2)" stroke-width="2" stroke-dasharray="5 5" />
+              <text x="195" y="55" fill="rgba(0, 198, 255, 0.6)" font-size="11" font-weight="bold" letter-spacing="1">AZURE VNET (10.0.0.0/16)</text>
+
+              <!-- Subnet Boundary -->
+              <rect x="200" y="70" width="540" height="330" rx="8" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="1.5" />
+              <text x="215" y="92" fill="rgba(255,255,255,0.3)" font-size="10" font-weight="bold" letter-spacing="1">SUBNET (10.0.1.0/24)</text>
+
+              <!-- Users Node -->
+              <g transform="translate(60, 225)" id="users-node">
+                <circle r="30" fill="rgba(121, 40, 202, 0.15)" stroke="url(#purple-grad)" stroke-width="2"/>
+                <i class="fa-solid fa-users" style="color: #FF0080; font-size: 20px;"></i>
+                <foreignObject x="-25" y="-20" width="50" height="40" pointer-events="none">
+                  <div style="display:flex; justify-content:center; align-items:center; height:100%; color:#fff; font-size:18px;">
+                    <i class="fa-solid fa-users"></i>
+                  </div>
+                </foreignObject>
+                <text x="0" y="48" fill="#fff" font-size="11" text-anchor="middle" font-weight="600">Web Users</text>
+              </g>
+
+              <!-- Load Balancer Node -->
+              <g transform="translate(240, 225)" id="lb-node">
+                <circle r="32" fill="rgba(0, 114, 198, 0.15)" stroke="url(#blue-grad)" stroke-width="2"/>
+                <foreignObject x="-25" y="-20" width="50" height="40" pointer-events="none">
+                  <div style="display:flex; justify-content:center; align-items:center; height:100%; color:#00c6ff; font-size:18px;">
+                    <i class="fa-solid fa-scale-balanced"></i>
+                  </div>
+                </foreignObject>
+                <text x="0" y="50" fill="#fff" font-size="11" text-anchor="middle" font-weight="600">Load Balancer</text>
+                <text x="0" y="64" fill="rgba(255, 255, 255, 0.4)" font-size="9" text-anchor="middle">my-load-balancer</text>
+              </g>
+
+              <!-- Connection: Users to LB -->
+              <path d="M 90 225 L 208 225" fill="none" stroke="rgba(255,255,255,0.15)" stroke-width="3" id="user-to-lb-path"/>
+              <circle r="5" fill="#FF0080" id="packet-user-to-lb" opacity="0">
+                <animateMotion dur="2s" repeatCount="indefinite" path="M 90 225 L 208 225" fill="freeze" id="anim-user-to-lb" />
+              </circle>
+
+              <!-- Availability Set Boundary -->
+              <rect x="360" y="110" width="360" height="260" rx="8" fill="rgba(255,255,255,0.01)" stroke="rgba(255, 255, 255, 0.15)" stroke-width="2" id="avset-border"/>
+              <text x="375" y="132" fill="#fff" font-size="11" font-weight="bold" letter-spacing="0.5">Availability Set: my-availability-set</text>
+
+              <!-- Hardware Rack / Fault Domain 0 (Top) -->
+              <rect x="380" y="150" width="320" height="95" rx="6" fill="rgba(255,255,255,0.02)" stroke="rgba(0, 198, 255, 0.1)" stroke-width="1.5" id="fd0-border"/>
+              <text x="390" y="168" fill="rgba(0, 198, 255, 0.8)" font-size="10" font-weight="bold">FAULT DOMAIN 0 (Rack A) | UPDATE DOMAIN 0</text>
+
+              <!-- Hardware Rack / Fault Domain 1 (Bottom) -->
+              <rect x="380" y="260" width="320" height="95" rx="6" fill="rgba(255,255,255,0.02)" stroke="rgba(0, 198, 255, 0.1)" stroke-width="1.5" id="fd1-border"/>
+              <text x="390" y="278" fill="rgba(0, 198, 255, 0.8)" font-size="10" font-weight="bold">FAULT DOMAIN 1 (Rack B) | UPDATE DOMAIN 1</text>
+
+              <!-- VM1 (Fault Domain 0, Update Domain 0) -->
+              <g transform="translate(540, 198)" id="vm1-node" class="vm-node active">
+                <rect x="-80" y="-22" width="160" height="44" rx="4" fill="#1e1e2d" stroke="#22c55e" stroke-width="2" id="vm1-rect"/>
+                <foreignObject x="-70" y="-14" width="28" height="28" pointer-events="none">
+                  <div style="color:#22c55e; font-size:16px;" class="vm-icon"><i class="fa-solid fa-server"></i></div>
+                </foreignObject>
+                <text x="-35" y="0" fill="#fff" font-size="11" font-weight="600">my-vm1 (FD0/UD0)</text>
+                <text x="-35" y="13" fill="#22c55e" font-size="9" id="vm1-status-text">Online (10.0.1.4)</text>
+              </g>
+
+              <!-- VM2 (Fault Domain 1, Update Domain 1) -->
+              <g transform="translate(540, 308)" id="vm2-node" class="vm-node active">
+                <rect x="-80" y="-22" width="160" height="44" rx="4" fill="#1e1e2d" stroke="#22c55e" stroke-width="2" id="vm2-rect"/>
+                <foreignObject x="-70" y="-14" width="28" height="28" pointer-events="none">
+                  <div style="color:#22c55e; font-size:16px;" class="vm-icon"><i class="fa-solid fa-server"></i></div>
+                </foreignObject>
+                <text x="-35" y="0" fill="#fff" font-size="11" font-weight="600">my-vm2 (FD1/UD1)</text>
+                <text x="-35" y="13" fill="#22c55e" font-size="9" id="vm2-status-text">Online (10.0.1.5)</text>
+              </g>
+
+              <!-- Connection: LB to VM1 -->
+              <path d="M 272 225 L 320 225 L 320 198 L 460 198" fill="none" stroke="rgba(0,198,255,0.15)" stroke-width="2.5" id="lb-to-vm1-path"/>
+              <circle r="4.5" fill="#00c6ff" id="packet-lb-to-vm1" opacity="0">
+                <animateMotion dur="1.5s" repeatCount="indefinite" path="M 272 225 L 320 225 L 320 198 L 460 198" fill="freeze" id="anim-lb-to-vm1" />
+              </circle>
+
+              <!-- Connection: LB to VM2 -->
+              <path d="M 272 225 L 320 225 L 320 308 L 460 308" fill="none" stroke="rgba(0,198,255,0.15)" stroke-width="2.5" id="lb-to-vm2-path"/>
+              <circle r="4.5" fill="#00c6ff" id="packet-lb-to-vm2" opacity="0">
+                <animateMotion dur="1.5s" repeatCount="indefinite" path="M 272 225 L 320 225 L 320 308 L 460 308" fill="freeze" id="anim-lb-to-vm2" />
+              </circle>
+            </svg>
+          </div>
+        </div>
+
+        <!-- Telemetry & Live Monitor -->
+        <div class="card monitor-card">
+          <div class="card-header">
+            <h3><i class="fa-solid fa-chart-line"></i> Telemetry & Logs</h3>
+          </div>
+          <div class="card-body">
+            <div class="metrics-grid">
+              <div class="metric-item">
+                <span class="metric-label">App Success Rate</span>
+                <span class="metric-value text-success" id="success-rate">100%</span>
+              </div>
+              <div class="metric-item">
+                <span class="metric-label">Service Status</span>
+                <span class="metric-value text-success" id="service-status">Available</span>
+              </div>
+              <div class="metric-item">
+                <span class="metric-label">Active Nodes</span>
+                <span class="metric-value" id="active-nodes">2 / 2</span>
+              </div>
+              <div class="metric-item">
+                <span class="metric-label">SLA Guarantee</span>
+                <span class="metric-value text-blue">99.95%</span>
+              </div>
+            </div>
+            
+            <div class="log-console-container">
+              <label><i class="fa-solid fa-terminal"></i> Console Log Events</label>
+              <div class="log-console" id="log-console">
+                <div class="log-line text-muted">[SYSTEM] Simulator initialized. Ready.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 2: INTERACTIVE CLOUD CONSOLES (AZURE PORTAL / AWS MOCKUP) -->
+    <section id="consoles" class="section-container no-print">
+      <div class="section-header">
+        <h2 class="section-title">Cloud Management Console Mockups</h2>
+        <p class="section-subtitle">Toggle below to inspect the deployed resources in the Azure Portal or AWS Console layout.</p>
+      </div>
+
+      <div class="console-box">
+        <div class="console-tabs">
+          <button class="console-tab-btn active" data-tab="az-avset"><i class="fa-brands fa-microsoft"></i> Azure: my-availability-set</button>
+          <button class="console-tab-btn" data-tab="az-vms"><i class="fa-solid fa-table-list"></i> Azure: Redundancy Table</button>
+          <button class="console-tab-btn" data-tab="az-vm1"><i class="fa-solid fa-server"></i> Azure: VM1 Details</button>
+          <button class="console-tab-btn" data-tab="az-vm2"><i class="fa-solid fa-server"></i> Azure: VM2 Details</button>
+          <button class="console-tab-btn" data-tab="aws-console"><i class="fa-brands fa-aws"></i> AWS: Placement Group View</button>
+        </div>
+
+        <div class="console-viewport">
+          <!-- Tab 1: Azure AV Set -->
+          <div class="console-content active" id="az-avset">
+            <div class="azure-portal-mock">
+              <div class="portal-header">
+                <span class="portal-title">Availability Set > my-availability-set</span>
+                <span class="portal-status"><i class="fa-solid fa-circle text-success"></i> Aligned</span>
+              </div>
+              <div class="portal-grid-3">
+                <div class="detail-group">
+                  <label>Resource Group</label>
+                  <span>myresource (change)</span>
+                </div>
+                <div class="detail-group">
+                  <label>Location</label>
+                  <span>East US</span>
+                </div>
+                <div class="detail-group">
+                  <label>Subscription</label>
+                  <span>Azure for Students</span>
+                </div>
+                <div class="detail-group">
+                  <label>Fault Domains</label>
+                  <span>2</span>
+                </div>
+                <div class="detail-group">
+                  <label>Update Domains</label>
+                  <span>5</span>
+                </div>
+                <div class="detail-group">
+                  <label>Use Managed Disks</label>
+                  <span>Yes (Aligned)</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tab 2: Azure VMs inside AV Set (Fault & Update Domains) -->
+          <div class="console-content" id="az-vms">
+            <div class="azure-portal-mock">
+              <div class="portal-header">
+                <span class="portal-title">my-availability-set > Virtual Machines</span>
+              </div>
+              <table class="portal-table">
+                <thead>
+                  <tr>
+                    <th>Virtual Machine</th>
+                    <th>Status</th>
+                    <th>Fault Domain</th>
+                    <th>Update Domain</th>
+                    <th>Private IP Address</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr id="portal-row-vm1">
+                    <td><a href="#" class="portal-link"><i class="fa-solid fa-server"></i> my-vm1</a></td>
+                    <td><span class="badge badge-success" id="portal-vm1-status">Running</span></td>
+                    <td class="font-mono">0</td>
+                    <td class="font-mono">0</td>
+                    <td class="font-mono">10.0.1.4</td>
+                  </tr>
+                  <tr id="portal-row-vm2">
+                    <td><a href="#" class="portal-link"><i class="fa-solid fa-server"></i> my-vm2</a></td>
+                    <td><span class="badge badge-success" id="portal-vm2-status">Running</span></td>
+                    <td class="font-mono">1</td>
+                    <td class="font-mono">1</td>
+                    <td class="font-mono">10.0.1.5</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Tab 3: Azure VM1 details -->
+          <div class="console-content" id="az-vm1">
+            <div class="azure-portal-mock">
+              <div class="portal-header">
+                <span class="portal-title">Virtual Machines > my-vm1</span>
+                <span class="portal-status"><i class="fa-solid fa-circle text-success" id="vm1-portal-dot"></i> Running</span>
+              </div>
+              <div class="portal-grid-3">
+                <div class="detail-group">
+                  <label>Resource Group</label>
+                  <span>myresource</span>
+                </div>
+                <div class="detail-group">
+                  <label>Computer Name</label>
+                  <span>my-vm1</span>
+                </div>
+                <div class="detail-group">
+                  <label>Size</label>
+                  <span>Standard B2s (2 vCPUs, 4 GiB memory)</span>
+                </div>
+                <div class="detail-group">
+                  <label>Operating System</label>
+                  <span>Linux (Ubuntu 20.04 LTS)</span>
+                </div>
+                <div class="detail-group">
+                  <label>Availability Set</label>
+                  <span>my-availability-set</span>
+                </div>
+                <div class="detail-group">
+                  <label>OS Disk Type</label>
+                  <span>Standard SSD Managed Disk</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tab 4: Azure VM2 details -->
+          <div class="console-content" id="az-vm2">
+            <div class="azure-portal-mock">
+              <div class="portal-header">
+                <span class="portal-title">Virtual Machines > my-vm2</span>
+                <span class="portal-status"><i class="fa-solid fa-circle text-success" id="vm2-portal-dot"></i> Running</span>
+              </div>
+              <div class="portal-grid-3">
+                <div class="detail-group">
+                  <label>Resource Group</label>
+                  <span>myresource</span>
+                </div>
+                <div class="detail-group">
+                  <label>Computer Name</label>
+                  <span>my-vm2</span>
+                </div>
+                <div class="detail-group">
+                  <label>Size</label>
+                  <span>Standard B2s (2 vCPUs, 4 GiB memory)</span>
+                </div>
+                <div class="detail-group">
+                  <label>Operating System</label>
+                  <span>Linux (Ubuntu 20.04 LTS)</span>
+                </div>
+                <div class="detail-group">
+                  <label>Availability Set</label>
+                  <span>my-availability-set</span>
+                </div>
+                <div class="detail-group">
+                  <label>OS Disk Type</label>
+                  <span>Standard SSD Managed Disk</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tab 5: AWS Placement Group -->
+          <div class="console-content" id="aws-console">
+            <div class="aws-portal-mock">
+              <div class="aws-header">
+                <span class="aws-title"><i class="fa-brands fa-aws"></i> EC2 Management Console > Placement Groups > my-spread-placement-group</span>
+              </div>
+              <div class="aws-body">
+                <div class="aws-detail-row">
+                  <div><strong>Placement Group Name:</strong> my-spread-placement-group</div>
+                  <div><strong>Strategy:</strong> spread</div>
+                  <div><strong>Status:</strong> active</div>
+                  <div><strong>Group ID:</strong> pg-08c3ba954848fd</div>
+                </div>
+                <table class="aws-table">
+                  <thead>
+                    <tr>
+                      <th>Instance ID</th>
+                      <th>Instance Name</th>
+                      <th>State</th>
+                      <th>Availability Zone</th>
+                      <th>Host / Rack ID</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr id="aws-row-vm1">
+                      <td>i-0abcd1234ef5678a1</td>
+                      <td>my-vm1</td>
+                      <td><span class="aws-badge aws-badge-success" id="aws-vm1-status">running</span></td>
+                      <td>us-east-1a</td>
+                      <td class="font-mono">rack-a (host-98ef32)</td>
+                    </tr>
+                    <tr id="aws-row-vm2">
+                      <td>i-0abcd1234ef5678b2</td>
+                      <td>my-vm2</td>
+                      <td><span class="aws-badge aws-badge-success" id="aws-vm2-status">running</span></td>
+                      <td>us-east-1b</td>
+                      <td class="font-mono">rack-b (host-41ab87)</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 3: ACADEMIC LAB REPORT (PRINTABLE SECTION) -->
+    <section id="report-doc" class="section-container print-only-wrapper">
+      <div class="paper-container">
+        
+        <!-- Header Academic Meta -->
+        <div class="academic-header">
+          <h1 class="report-main-title">Lab Project: Designing and Deploying High-Availability Virtual Machines on Microsoft Azure</h1>
+          <h2 class="report-subtitle">Deploying Multi-VM Infrastructures using Azure Availability Sets for Mission-Critical Application Redundancy</h2>
+          
+          <div class="academic-meta">
+            <div class="meta-item"><strong>Course:</strong> Cloud Infrastructure Engineering</div>
+            <div class="meta-item"><strong>Date:</strong> May 2026</div>
+            <div class="meta-item"><strong>Author:</strong> Student Engineer</div>
+            <div class="meta-item"><strong>Affiliation:</strong> Department of Computer Science</div>
+          </div>
+        </div>
+
+        <div class="divider"></div>
+
+        <!-- 1. Introduction -->
+        <section class="report-section">
+          <h3>1. Introduction to High Availability in Cloud Environments</h3>
+          <p>
+            High Availability (HA) is a core foundational pillar of modern cloud infrastructure engineering. In distributed computing, HA represents a system design protocol and associated implementation that ensures an operational performance level, usually uptime, for a higher than normal period. Rather than relying on single hardware configurations that possess inherent single points of failure (SPOFs), HA systems deploy redundant compute, storage, and networking layers to assure continuous service delivery.
+          </p>
+          <p>
+            Service Availability is quantitatively defined through the Service Level Agreement (SLA) percentage, calculated as:
+          </p>
+          <div class="equation-box">
+            $$\text{Availability } (\%) = \frac{\text{Total Available Time} - \text{Total Downtime}}{\text{Total Available Time}} \times 100$$
+          </div>
+          <p>
+            For a standard virtual machine deployed inside Microsoft Azure without redundancy, the SLA guarantees are restricted by the underlying disk storage types: 95.0% for Standard HDD, 99.0% for Standard SSD, and 99.9% for Premium SSD. For critical production systems, these values are insufficient. To elevate availability to the industry benchmark of **99.95%** (a maximum of 4.38 hours of downtime per year), cloud architects must employ grouping mechanisms—such as **Azure Availability Sets**—to decouple compute nodes from shared hardware components.
+          </p>
+        </section>
+
+        <!-- 2. Explanation of Availability Sets -->
+        <section class="report-section">
+          <h3>2. Theoretical Foundations: Azure Availability Sets</h3>
+          <p>
+            An Azure Availability Set is a logical grouping capability that instructs Azure's underlying fabrics on how to distribute Virtual Machines (VMs) across isolated hardware resources in a datacenter. When VMs are placed within an Availability Set, Azure automatically assigns and spreads those VMs across distinct physical servers, hardware racks, network switches, and power distribution systems.
+          </p>
+          
+          <div class="concepts-grid">
+            <div class="concept-box-item">
+              <h4><i class="fa-solid fa-triangle-exclamation"></i> Fault Domains (FD)</h4>
+              <p>
+                Represent the physical hierarchy of hardware failure units. A Fault Domain represents a single rack of servers sharing a common power source (PDU) and top-of-rack (TOR) network switch. By default, Azure isolates VMs in an Availability Set across 2 to 3 Fault Domains. If a hardware failure, power outage, or switch failure occurs on FD0, VMs located on FD1 remain active and unaffected.
+              </p>
+            </div>
+            <div class="concept-box-item">
+              <h4><i class="fa-solid fa-arrows-rotate"></i> Update Domains (UD)</h4>
+              <p>
+                Represent logical maintenance groups. When Microsoft updates the hypervisors or host physical servers within an Azure datacenter, the reboot cycle is executed sequentially across Update Domains. Only one Update Domain is updated and rebooted at any given time. By default, an Availability Set contains 5 Update Domains (scalable up to 20), ensuring that if UD0 is offline, VMs in UD1, UD2, UD3, and UD4 continue serving user requests, maintaining application quorum.
+              </p>
+            </div>
+          </div>
+
+          <div class="warning-alert">
+            <strong>Critical Constraint:</strong> VMs must be added to the Availability Set during their initial creation process. A virtual machine cannot be moved into or out of an Availability Set after it has been provisioned.
+          </div>
+        </section>
+
+        <!-- 3. Implementation Steps -->
+        <section class="report-section">
+          <h3>3. Lab Implementation Methodology</h3>
+          <p>
+            The laboratory objective was met by deploying a standard high-availability load-balanced stack using the Azure Management Portal. The infrastructure components deployed include:
+          </p>
+          <ol class="methodology-list">
+            <li>
+              <strong>Resource Group Provisioning</strong>: Created `myresource` in the `East US` region to house all networking, compute, and load balancing resources.
+            </li>
+            <li>
+              <strong>Availability Set Definition</strong>: Configured `my-availability-set` with 2 Fault Domains and 5 Update Domains, utilizing managed disk alignment (Aligned) to ensure that the managed OS disks of the virtual machines are distributed across separate storage scale units.
+            </li>
+            <li>
+              <strong>Networking Topology</strong>: Formulated a Virtual Network (`my-vnet`, `10.0.0.0/16`) containing a single private subnet (`my-subnet`, `10.0.1.0/24`). A Network Security Group (`my-nsg`) was configured with rules to allow inbound HTTP (Port 80) and SSH (Port 22) traffic.
+            </li>
+            <li>
+              <strong>Load Balancer Configuration</strong>: Provisioned an Azure Standard Load Balancer (`my-load-balancer`) with a Static Public IP. Created a backend pool (`BackendAddressPool`) and defined a health probe executing HTTP GET requests on Port 80. A load-balancing rule was written to direct inbound TCP traffic on Port 80 to the backend pool.
+            </li>
+            <li>
+              <strong>Compute Node Deployments</strong>: Deployed two Ubuntu 20.04 LTS VMs (`my-vm1` and `my-vm2`) using size `Standard_B2s`. Both VMs were placed inside `my-availability-set` and configured with private network interfaces associated with the Load Balancer's backend address pool.
+            </li>
+          </ol>
+
+          <!-- Embedded Static Renderings of portal states -->
+          <div class="figures-carousel">
+            <figure class="report-figure">
+              <div class="mockup-img-placeholder">
+                <i class="fa-solid fa-table-list"></i>
+                <div class="mockup-info">
+                  <strong>Figure 1: Redundancy Mapping within Availability Set</strong>
+                  <span>Shows VM1 allocated to FD0 / UD0 and VM2 allocated to FD1 / UD1</span>
+                </div>
+              </div>
+              <figcaption>Figure 1: Portal confirmation showing fault and update domain alignment inside the Availability Set.</figcaption>
+            </figure>
+          </div>
+        </section>
+
+        <!-- 4. Dataflow and Traffic Routing -->
+        <section class="report-section">
+          <h3>4. Dataflow and Active Redundancy Strategy</h3>
+          <p>
+            The communication pipeline and active traffic distribution operate as a multi-tier ingress dataflow:
+          </p>
+          <div class="flow-diagram-mini">
+            <div class="flow-step">Inbound User Request</div>
+            <div class="flow-arrow"><i class="fa-solid fa-arrow-right"></i></div>
+            <div class="flow-step">Azure Public IP</div>
+            <div class="flow-arrow"><i class="fa-solid fa-arrow-right"></i></div>
+            <div class="flow-step">Load Balancer (Port 80)</div>
+            <div class="flow-arrow"><i class="fa-solid fa-arrow-right"></i></div>
+            <div class="flow-step font-bold">Active Backend Node (VM1 or VM2)</div>
+          </div>
+          <p>
+            Under standard operating conditions, the Azure Load Balancer monitors the health of `my-vm1` and `my-vm2` via HTTP health probes. As incoming TCP traffic requests hit the Load Balancer's public interface, the load balancer applies a hashing algorithm (typically a 5-tuple hash consisting of Source IP, Source Port, Destination IP, Destination Port, and Protocol Type) to distribute connections evenly across the active pool.
+          </p>
+          <ul>
+            <li>
+              <strong>Hardware Rack Outage Scenario</strong>: If a hardware failure occurs on the physical rack housing Fault Domain 0 (e.g. power supply failure, switch crash), `my-vm1` will crash. The Load Balancer's health probe will fail to receive HTTP 200 OK responses from `10.0.1.4` (VM1). Within the defined probe interval (e.g., 2 consecutive failures at 5-second intervals), the load balancer marks VM1 as unhealthy and redirects 100% of new connection requests to `my-vm2` (10.0.1.5) on FD1. The end-user experiences negligible service interruption.
+            </li>
+            <li>
+              <strong>Azure Maintenance Reboot Scenario</strong>: If Microsoft schedules updates to host hypervisors, the hosts are partitioned by Update Domains. If host software updates require a restart, Azure reboots UD0 (rebooting VM1). While VM1 is restarting, VM2 remains active since it belongs to UD1. Once VM1 completes booting and its health probe returns a positive status, the updates are initiated on UD1, ensuring that at least one VM is online throughout the maintenance event.
+            </li>
+          </ul>
+        </section>
+
+        <!-- 5. Comparative Analysis: Availability Sets vs Availability Zones -->
+        <section class="report-section">
+          <h3>5. Comparative Analysis: Availability Sets vs. Availability Zones</h3>
+          <p>
+            While Availability Sets provide robust rack-level redundancy within a single datacenter, Microsoft Azure offers **Availability Zones** to protect against entire datacenter building outages. The table below outlines key engineering differences:
+          </p>
+          <table class="report-table">
+            <thead>
+              <tr>
+                <th>Criteria</th>
+                <th>Azure Availability Sets</th>
+                <th>Azure Availability Zones</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Redundancy Level</strong></td>
+                <td>Racks, power lines, and switches (Datacenter level)</td>
+                <td>Isolated physical datacenter buildings (Region level)</td>
+              </tr>
+              <tr>
+                <td><strong>SLA (2+ VMs)</strong></td>
+                <td>99.95% Uptime</td>
+                <td>99.99% Uptime</td>
+              </tr>
+              <tr>
+                <td><strong>Blast Radius Protection</strong></td>
+                <td>Protects against hardware, switch, or power failure</td>
+                <td>Protects against fire, flood, power grids, or building collapse</td>
+              </tr>
+              <tr>
+                <td><strong>Network Latency</strong></td>
+                <td>Ultra-low (sub-millisecond, same facility)</td>
+                <td>Very low (round-trip latency across separate facilities)</td>
+              </tr>
+              <tr>
+                <td><strong>Billing Cost</strong></td>
+                <td>No additional cost (only pay for compute/storage)</td>
+                <td>Free configuration, but data transfer costs apply between zones</td>
+              </tr>
+              <tr>
+                <td><strong>Storage Alignment</strong></td>
+                <td>Managed disks are aligned to FDs automatically</td>
+                <td>Zone-redundant storage (ZRS) or locally-redundant disks</td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+
+        <!-- 6. Infrastructure-as-code and best practices -->
+        <section class="report-section">
+          <h3>6. Engineering Best Practices & Lessons Learned</h3>
+          <p>
+            Several cloud engineering principles were reinforced during the completion of this lab project:
+          </p>
+          <ul>
+            <li>
+              <strong>Always Use Managed Disks</strong>: Standardizing on Managed Disks aligns disk storage accounts with VM Fault Domains. Using unmanaged disks presents a single storage account failure point, which completely bypasses the rack-level isolation of the Availability Set.
+            </li>
+            <li>
+              <strong>Leverage Standard SKU Load Balancers</strong>: Standard Load Balancers support Availability Zones and offer advanced monitoring features compared to Basic SKU Load Balancers, making them preferred for production environments.
+            </li>
+            <li>
+              <strong>Automate with Infrastructure as Code (IaC)</strong>: Using tools like Terraform ensures reproducible, configuration-drift-free environment setups, reducing manual human configuration errors in DNS, network configuration, and IP matching.
+            </li>
+          </ul>
+        </section>
+
+        <!-- 7. Conclusion -->
+        <section class="report-section">
+          <h3>7. Conclusion</h3>
+          <p>
+            This laboratory successfully designed, deployed, and verified a High-Availability virtual machine architecture using Azure Availability Sets. By placing two Ubuntu Web Server VMs inside `my-availability-set`, physical isolation was guaranteed across isolated Fault Domains (FD0/FD1) and Update Domains (UD0/UD1). Live simulation validated that the Standard Load Balancer maintains traffic routing and server availability during hardware failures and rolling updates. This setup elevates the SLA guarantee of the compute tier to 99.95%, fulfilling production uptime requirements.
+          </p>
+
+          <div class="references-section">
+            <h4>References</h4>
+            <p class="reference-item">
+              [1] Sirohi, V. (2025, June 24). <em>Lab 2: Deploying High-Availability VMs on Azure: Full Lab Setup Explained</em>. Medium. Available at: https://medium.com/@sirohi-v/lab-2-deploying-high-availability-vms-on-azure-full-lab-setup-explained-d7379dd0f1dc
+            </p>
+            <p class="reference-item">
+              [2] Microsoft Azure Documentation. (2026). <em>Manage the availability of Linux virtual machines in Azure</em>. Available at: https://learn.microsoft.com/en-us/azure/virtual-machines/linux/manage-availability
+            </p>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- SECTION 4: CODE DISPLAY SECTION (IaC TEMPLATES) -->
+    <section id="code-sec" class="section-container no-print">
+      <div class="section-header">
+        <h2 class="section-title">Infrastructure-as-Code (IaC) Blueprints</h2>
+        <p class="section-subtitle">Inspect the Terraform blueprints used to provision this infrastructure on Azure and AWS.</p>
+      </div>
+
+      <div class="code-box-container">
+        <div class="code-header">
+          <div class="code-tabs">
+            <button class="code-tab-btn active" data-code="tf-azure"><i class="fa-brands fa-microsoft"></i> Azure Terraform (main.tf)</button>
+            <button class="code-tab-btn" data-code="tf-aws"><i class="fa-brands fa-aws"></i> AWS Terraform (main.tf)</button>
+          </div>
+          <button class="btn btn-sm btn-outline-info" id="copy-code-btn"><i class="fa-solid fa-copy"></i> Copy Code</button>
+        </div>
+        <div class="code-viewport">
+          <pre class="code-block active" id="tf-azure-code"><code># Azure High-Availability VMs using Availability Sets
+# File: terraform/azure/main.tf
+
+terraform {
+  required_version = ">= 1.0.0"
+  required_providers {
+    azurerm = {
+      source  = "hashicorp/azurerm"
+      version = "~> 3.0"
+    }
+  }
+}
+
+provider "azurerm" {
+  features {}
+}
+
+resource "azurerm_resource_group" "rg" {
+  name     = "myresource"
+  location = "East US"
+}
+
+resource "azurerm_virtual_network" "vnet" {
+  name                = "my-vnet"
+  address_space       = ["10.0.0.0/16"]
+  location            = azurerm_resource_group.rg.location
+  resource_group_name = azurerm_resource_group.rg.name
+}
+
+resource "azurerm_subnet" "subnet" {
+  name                 = "my-subnet"
+  resource_group_name  = azurerm_resource_group.rg.name
+  virtual_network_name = azurerm_virtual_network.vnet.name
+  address_prefixes     = ["10.0.1.0/24"]
+}
+
+resource "azurerm_public_ip" "lb_pip" {
+  name                = "my-lb-public-ip"
+  location            = azurerm_resource_group.rg.location
+  resource_group_name = azurerm_resource_group.rg.name
+  allocation_method   = "Static"
+  sku                 = "Standard"
+}
+
+resource "azurerm_lb" "lb" {
+  name                = "my-load-balancer"
+  location            = azurerm_resource_group.rg.location
+  resource_group_name = azurerm_resource_group.rg.name
+  sku                 = "Standard"
+
+  frontend_ip_configuration {
+    name                 = "LoadBalancerFrontend"
+    public_ip_address_id = azurerm_public_ip.lb_pip.id
+  }
+}
+
+resource "azurerm_lb_backend_address_pool" "backend_pool" {
+  loadbalancer_id = azurerm_lb.lb.id
+  name            = "BackendAddressPool"
+}
+
+resource "azurerm_lb_probe" "hp" {
+  loadbalancer_id = azurerm_lb.lb.id
+  name            = "http-probe"
+  port            = 80
+  protocol        = "Http"
+  request_path    = "/"
+}
+
+resource "azurerm_lb_rule" "lb_rule" {
+  loadbalancer_id                = azurerm_lb.lb.id
+  name                           = "LBRule-HTTP"
+  protocol                       = "Tcp"
+  frontend_port                  = 80
+  backend_port                   = 80
+  frontend_ip_configuration_name = "LoadBalancerFrontend"
+  backend_address_pool_ids       = [azurerm_lb_backend_address_pool.backend_pool.id]
+  probe_id                       = azurerm_lb_probe.hp.id
+}
+
+resource "azurerm_availability_set" "avset" {
+  name                         = "my-availability-set"
+  location                     = azurerm_resource_group.rg.location
+  resource_group_name          = azurerm_resource_group.rg.name
+  platform_fault_domain_count  = 2
+  platform_update_domain_count = 5
+  managed                      = true
+}
+
+# (NIC, NSG, and VM definitions continue in details folder)</code></pre>
+          <pre class="code-block" id="tf-aws-code"><code># AWS High-Availability VMs using Spread Placement Groups
+# File: terraform/aws/main.tf
+
+terraform {
+  required_version = ">= 1.0.0"
+  required_providers {
+    aws = {
+      source  = "hashicorp/aws"
+      version = "~> 5.0"
+    }
+  }
+}
+
+provider "aws" {
+  region = "us-east-1"
+}
+
+resource "aws_vpc" "main" {
+  cidr_block           = "10.0.0.0/16"
+  enable_dns_hostnames = true
+
+  tags = { Name = "my-vpc" }
+}
+
+resource "aws_placement_group" "spread_pg" {
+  name     = "my-spread-placement-group"
+  strategy = "spread" # Spreads instances across distinct host racks
+}
+
+resource "aws_subnet" "subnet_a" {
+  vpc_id            = aws_vpc.main.id
+  cidr_block        = "10.0.1.0/24"
+  availability_zone = "us-east-1a"
+}
+
+resource "aws_subnet" "subnet_b" {
+  vpc_id            = aws_vpc.main.id
+  cidr_block        = "10.0.2.0/24"
+  availability_zone = "us-east-1b"
+}
+
+resource "aws_lb" "alb" {
+  name               = "my-alb"
+  internal           = false
+  load_balancer_type = "application"
+  subnets            = [aws_subnet.subnet_a.id, aws_subnet.subnet_b.id]
+}
+
+# (EC2 and ALB associations continue in details folder)</code></pre>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="app-footer no-print">
+    <div class="footer-container">
+      <p>&copy; 2026 Cloud Infrastructure Labs. Developed for academic and demonstration purposes.</p>
+    </div>
+  </footer>
+
+  <!-- Scripts -->
+  <script src="app.js"></script>
+</body>
+</html>
