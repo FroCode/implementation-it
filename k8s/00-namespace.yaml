@@ -16,4 +16,3 @@ metadata:
         - PodDisruptionBudget  (§9.4 - HA at Server Pool level)
         - Deployment probes    (§9.4 - HA at Guest level)
         - topologySpreadConstraints (§9.8 - minimum 3 nodes, separate racks)
-Transform: AWS::Serverless-2016-10-31

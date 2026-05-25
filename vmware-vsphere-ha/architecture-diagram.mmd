@@ -1,0 +1,36 @@
+flowchart TB
+  subgraph vSphere[VMware vSphere HA Cluster]
+    direction TB
+    vCenter[vCenter Server]
+    Cluster[HA Cluster]
+    Host1[ESXi Host 1]
+    Host2[ESXi Host 2]
+    Host3[ESXi Host 3]
+    SharedStorage[Shared Storage<br/>(NAS / SAN / vSAN)]
+  end
+
+  vCenter -->|Configures HA| Cluster
+  Cluster --> Host1
+  Cluster --> Host2
+  Cluster --> Host3
+
+  Host1 -->|Mount VM datastore| SharedStorage
+  Host2 -->|Mount VM datastore| SharedStorage
+  Host3 -->|Mount VM datastore| SharedStorage
+
+  Host1 ---|FDM heartbeat| Host2
+  Host2 ---|FDM heartbeat| Host3
+  Host3 ---|FDM heartbeat| Host1
+
+  subgraph Failover[HA Failure & Recovery]
+    direction LR
+    Failure[Host Failure Detected]
+    Restart[VM Restart on Healthy Host]
+    Capacity[Admission Control / Capacity Check]
+  end
+
+  Host1 --|Detects| Failure
+  Failure --> Capacity
+  Capacity --> Restart
+  Restart --> Host2
+  Restart --> Host3

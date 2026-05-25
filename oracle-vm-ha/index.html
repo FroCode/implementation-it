@@ -424,7 +424,39 @@
         </section>
 
         <section class="report-section">
-          <h3>6. HA vs Live Migration Comparison</h3>
+          <h3>6. Enabling HA</h3>
+          <p>Activating HA in Oracle VM requires two distinct enablement steps. First, HA must be enabled at the server pool level in Oracle VM Manager. Second, HA must be enabled on each guest VM. Both steps are required for HA to operate correctly.</p>
+          <ul class="methodology-list">
+            <li>Login to Oracle VM Manager and enable HA for the server pool.</li>
+            <li>The Oracle VM Agent configures the cluster, creates the heartbeat device or heartbeat file, and propagates configuration files to all pool hosts.</li>
+            <li>Enable the HA flag for the guest VM during creation or by modifying an existing VM's settings.</li>
+            <li>If either the server pool or the VM is not HA-enabled, automatic failover will not occur.</li>
+          </ul>
+        </section>
+
+        <section class="report-section">
+          <h3>7. Heartbeat and Cluster Root</h3>
+          <p>Oracle VM HA depends on a shared cluster root mounted at <code>/OVS</code> across all server pool nodes. The shared cluster root is the foundation for VM disk access and health monitoring.</p>
+          <ul class="methodology-list">
+            <li>For NFS-based HA, Oracle VM uses a heartbeat file such as <code>fileserver.example.com:/OVS/.server_pool_hb</code> to detect node availability.</li>
+            <li>OCFS2 clusters provide a built-in distributed heartbeat mechanism at the filesystem layer.</li>
+            <li>Heartbeat monitoring ensures failed nodes are detected quickly and prevents split-brain by validating cluster membership before failover decisions are made.</li>
+          </ul>
+        </section>
+
+        <section class="report-section">
+          <h3>8. Operational Flow Summary</h3>
+          <ol class="methodology-list">
+            <li>Server health is monitored continuously via heartbeat messaging.</li>
+            <li>Failure detection occurs when heartbeat packets stop or shared storage becomes inaccessible.</li>
+            <li>Oracle VM Agent selects a target server based on pool availability and capacity.</li>
+            <li>Affected guest VMs are restarted on the target host using the shared storage repository.</li>
+            <li>Minimal downtime is achieved by automating this process, although guests may require a cold reboot.</li>
+          </ol>
+        </section>
+
+        <section class="report-section">
+          <h3>9. HA vs Live Migration Comparison</h3>
           <table class="report-table">
             <thead>
               <tr><th>Criterion</th><th>HA (High Availability)</th><th>Live Migration</th></tr>

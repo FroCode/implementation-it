@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VMware vSphere High Availability (HA) Project</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <article class="report">
+    <header class="report-header">
+      <h1>VMware vSphere High Availability (HA)</h1>
+      <p class="report-subtitle">Architecture Project Deliverable</p>
+      <div class="meta-grid">
+        <div><strong>Platform:</strong> VMware vSphere / ESXi</div>
+        <div><strong>Deliverable:</strong> HA design, configuration, verification</div>
+        <div><strong>Date:</strong> May 2026</div>
+      </div>
+    </header>
+
+    <section>
+      <h2>1. Introduction</h2>
+      <p>VMware vSphere High Availability (HA) provides automated recovery of virtual machines when ESXi hosts fail. This project documents the HA architecture, prerequisites, configuration steps, monitoring validation, and testing procedures needed to build a resilient vSphere cluster.</p>
+    </section>
+
+    <section>
+      <h2>2. VMware vSphere HA Overview</h2>
+      <p>VMware HA continuously monitors ESXi hosts and virtual machines in a cluster. If a host becomes unavailable due to hardware failure, power loss, or an OS crash, HA restarts affected VMs on healthy cluster hosts.</p>
+      <ul>
+        <li>Automated failure detection and recovery</li>
+        <li>Automatic VM restart on healthy hosts</li>
+        <li>Minimal administrative intervention</li>
+        <li>Improved system resilience and continuity</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>3. Architecture and Components</h2>
+      <ul>
+        <li><strong>vCenter Server</strong> — central management and cluster configuration</li>
+        <li><strong>ESXi hosts</strong> — compute nodes running the hypervisor</li>
+        <li><strong>HA cluster</strong> — logical container for hosts, networking, and shared storage</li>
+        <li><strong>Fault Domain Manager (FDM)</strong> — HA agent on each host</li>
+        <li><strong>Shared storage</strong> — common datastore accessible to all hosts</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>4. Requirements</h2>
+      <p>VMware HA requires a supported management and host infrastructure.</p>
+      <ol>
+        <li>vCenter Server must be available to configure the HA cluster.</li>
+        <li>ESXi hosts should run version 6.0 or later with consistent configuration.</li>
+        <li>At least two hosts are required, with three or more recommended for production.</li>
+        <li>Shared datastore access is mandatory.</li>
+        <li>Reliable management and cluster networking with low latency and redundancy.</li>
+      </ol>
+    </section>
+
+    <section>
+      <h2>5. Configuration Workflow</h2>
+      <ol>
+        <li>Login to vCenter Web Client and open the Hosts and Clusters view.</li>
+        <li>Create a new cluster and enable <strong>Turn On vSphere High Availability</strong>.</li>
+        <li>Configure HA options such as Host Monitoring, Admission Control, and VM Monitoring.</li>
+        <li>Add ESXi hosts to the cluster and allow the HA agent to install on each host.</li>
+        <li>Verify the master host election and HA agent status across the cluster.</li>
+      </ol>
+    </section>
+
+    <section>
+      <h2>6. Validation and Testing</h2>
+      <p>After deployment, verify HA behavior using the cluster monitoring tools and failure simulation exercises.</p>
+      <ul>
+        <li>Monitor cluster health, host count, master host, and failover capacity.</li>
+        <li>Confirm VM protection status and datastore connectivity.</li>
+        <li>Simulate host failure and verify automatic VM restart on remaining hosts.</li>
+        <li>Review alerts and resource usage periodically.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>7. Benefits</h2>
+      <ul>
+        <li>Reduced downtime through automatic VM restarts.</li>
+        <li>Simplified protection compared to traditional clustering.</li>
+        <li>Improved business continuity for critical workloads.</li>
+        <li>Scalable architecture with additional hosts and storage.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>8. Project Deliverables</h2>
+      <ul>
+        <li><a href="README.md">Project README</a></li>
+        <li><a href="architecture-plan.md">Architecture plan</a></li>
+        <li><a href="architecture-diagram.mmd">Architecture diagram</a></li>
+        <li><a href="setup-scripts/vsphere-ha-commands.sh">Setup checklist script</a></li>
+        <li><a href="setup-scripts/vsphere-ha-requirements.md">HA prerequisites checklist</a></li>
+      </ul>
+    </section>
+
+    <footer class="report-footer">
+      <p>VMware vSphere HA provides a proven platform for automated virtual machine recovery and infrastructure resiliency.</p>
+    </footer>
+  </article>
+</body>
+</html>

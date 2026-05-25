@@ -1,6 +1,6 @@
 # Cloud Infrastructure HA Labs
 
-This repository contains two complete, production-quality lab implementations for university Cloud Infrastructure Engineering coursework on High Availability (HA) virtual machine architectures.
+This repository contains four complete, production-quality lab implementations for university Cloud Infrastructure Engineering coursework on High Availability (HA) virtual machine architectures.
 
 ---
 
@@ -61,6 +61,76 @@ terraform destroy
 | `oracle-vm-ha/index.html` | **Oracle VM HA Simulator + Lab Report** — open in any browser |
 | `oracle-vm-ha/oracle_style.css` | Oracle-branded theme overrides |
 | `oracle-vm-ha/oracle_app.js` | Full simulation engine for all 4 failover scenarios, heartbeat, shared storage events |
+| `oracle-vm-ha/README.md` | Oracle VM HA project overview and architecture plan documentation |
+| `oracle-vm-ha/architecture-plan.md` | Detailed project architecture plan for Chapter 9 HA design |
+| `oracle-vm-ha/architecture-diagram.mmd` | Mermaid architecture diagram for Oracle VM HA |
+| `oracle-vm-ha/setup-scripts/` | Example shared storage and cluster configuration scripts |
+
+## Lab 3: VMware vSphere High Availability (HA)
+
+**Lab Objective:** Present a professional VMware vSphere HA architecture project that documents cluster requirements, configuration steps, monitoring verification, and failover testing.
+
+### Files
+| Path | Description |
+|---|---|
+| `vmware-vsphere-ha/README.md` | VMware vSphere HA project overview and implementation plan |
+| `vmware-vsphere-ha/architecture-plan.md` | Detailed HA architecture and configuration workflow |
+| `vmware-vsphere-ha/architecture-diagram.mmd` | Mermaid architecture diagram for vSphere HA |
+| `vmware-vsphere-ha/implementation-guide.md` | Step-by-step VMware HA implementation workflow |
+| `vmware-vsphere-ha/setup-scripts/vsphere-ha-commands.sh` | Practical HA workflow checklist |
+| `vmware-vsphere-ha/setup-scripts/vsphere-ha-powercli.ps1` | PowerCLI script to deploy vSphere HA cluster configuration |
+| `vmware-vsphere-ha/setup-scripts/vsphere-ha-validate.ps1` | PowerCLI validation script for HA cluster health |
+| `vmware-vsphere-ha/setup-scripts/vsphere-ha-requirements.md` | HA prerequisites and deployment checklist |
+| `vmware-vsphere-ha/index.html` | Optional printable project summary |
+| `vmware-vsphere-ha/style.css` | Optional style sheet for the summary report |
+
+### Key Architecture Concepts Presented
+| Concept | VMware vSphere HA Focus |
+|---|---|
+| vCenter management | HA must be configured through VMware vCenter Server |
+| Fault Domain Manager | Host-to-host heartbeat and failover coordination |
+| Shared datastore | Common storage required for VM restart across hosts |
+| Admission control | Preserves capacity for automatic failover |
+| VM monitoring | Detects unresponsive VMs and triggers restart |
+
+### Using the VMware HA Project
+```bash
+# Open the VMware vSphere HA architecture folder in VS Code
+code vmware-vsphere-ha/
+```
+
+---
+
+## Lab 4: Kubernetes High Availability (HA)
+
+**Lab Objective:** Implement a Kubernetes HA deployment using EKS, Amazon EFS shared storage, PodDisruptionBudget, topology spread constraints, and readiness/liveness probes.
+
+### Files
+| Path | Description |
+|---|---|
+| `k8s/README.md` | Kubernetes HA project overview and implementation guide |
+| `k8s/architecture-plan.md` | HA architecture and design narrative |
+| `k8s/architecture-diagram.mmd` | Visual architecture diagram for the Kubernetes HA solution |
+| `k8s/manifests/00-namespace.yaml` | Namespace boundary for HA resources |
+| `k8s/manifests/01-storageclass.yaml` | EFS-backed StorageClass for shared storage |
+| `k8s/manifests/02-pvc.yaml` | PersistentVolumeClaim for shared application state |
+| `k8s/manifests/03-deployment.yaml` | HA workload deployment across zones with probes |
+| `k8s/manifests/04-service.yaml` | Service exposing the HA application |
+| `k8s/manifests/05-poddisruptionbudget.yaml` | PodDisruptionBudget for minimum availability |
+| `k8s/setup-scripts/deploy.sh` | Apply the HA manifests |
+| `k8s/setup-scripts/validate.sh` | Validate HA resources after deployment |
+| `k8s/setup-scripts/validate-k8s.sh` | Kubernetes cluster health validation script |
+
+### Key Kubernetes HA Concepts
+| Concept | Kubernetes Equivalent |
+|---|---|
+| Shared storage | EFS ReadWriteMany PVC |
+| Server pool boundary | Namespace `ha-pool` |
+| Guest HA | Deployment probes and rolling update strategy |
+| Failover orchestration | PodDisruptionBudget + topology spread |
+| Heartbeat | kubelet node lease and node readiness |
+
+Open `vmware-vsphere-ha/architecture-plan.md` and `vmware-vsphere-ha/architecture-diagram.mmd` for the full project deliverable.
 
 ### Key Architecture Concepts Simulated
 | Control | Oracle VM HA Concept |
@@ -100,6 +170,11 @@ implementation-it/
 │   ├── index.html
 │   ├── oracle_style.css
 │   └── oracle_app.js
+├── vmware-vsphere-ha/        # Lab 3 — VMware vSphere HA Architecture Project
+│   ├── README.md
+│   ├── architecture-plan.md
+│   ├── architecture-diagram.mmd
+│   └── setup-scripts/
 └── README.md
 ```
 

@@ -1,0 +1,31 @@
+flowchart TB
+  subgraph kube[Amazon EKS Cluster]
+    direction TB
+    node1[ESXi Host Equivalent\nWorker Node 1]
+    node2[ESXi Host Equivalent\nWorker Node 2]
+    node3[ESXi Host Equivalent\nWorker Node 3]
+    efs[Amazon EFS\nShared Storage]
+    ns[Namespace: ha-pool]
+  end
+
+  node1 -->|Mount RWX volume| efs
+  node2 -->|Mount RWX volume| efs
+  node3 -->|Mount RWX volume| efs
+
+  ns --> node1
+  ns --> node2
+  ns --> node3
+
+  subgraph app[HA Application]
+    app1[Pod 1]
+    app2[Pod 2]
+    app3[Pod 3]
+  end
+
+  app1 -->|PVC| efs
+  app2 -->|PVC| efs
+  app3 -->|PVC| efs
+
+  app1 ---|spread across zones| node2
+  app2 ---|spread across zones| node3
+  app3 ---|spread across zones| node1

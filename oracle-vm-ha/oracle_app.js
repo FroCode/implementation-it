@@ -43,8 +43,11 @@ function updateOvmTelemetry() {
 
   const haLive = ovmState.haActive && ovmState.storageOk && s.server1.status === 'active';
 
-  $('ovm-active-servers').textContent  = `${active} / ${total}`;
-  $('ovm-active-servers').className    = `metric-value ${active === total ? 'text-success' : active > 0 ? 'text-warning' : 'text-danger'}`;
+  const activeServersEl = $$('ovm-active-servers');
+  if (activeServersEl) {
+    activeServersEl.textContent = `${active} / ${total}`;
+    activeServersEl.className = `metric-value ${active === total ? 'text-success' : active > 0 ? 'text-warning' : 'text-danger'}`;
+  }
 
   const poolEl = $$('ovm-pool-status');
   if (poolEl) {
@@ -210,7 +213,7 @@ function gracefulRestart(srvId) {
   sv.status = 'restarting';
   applyServerVisual(srvId);
   updateOvmTelemetry();
-  addLog(`🔄 SCENARIO 2: Admin initiated restart of ${srvId} via command line. OVM Agent handling guest evacuation.`, 'warning');
+  addLog(`🔄 SCENARIO 1/2: Administrator initiated graceful restart of ${srvId}. HA will attempt live migration if possible and fallback to restart-if-needed.`, 'warning');
 
   const available = Object.entries(ovmState.servers).find(([k, s]) => k !== srvId && s.status === 'active');
   if (available) {
