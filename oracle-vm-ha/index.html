@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lab Report: Oracle VM High Availability (HA) – Release 2.1</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="../report/style.css">
+  <link rel="stylesheet" href="oracle_style.css">
+</head>
+<body class="dark-theme oracle-theme">
+
+  <!-- Header -->
+  <header class="app-header no-print">
+    <div class="header-container">
+      <div class="logo">
+        <i class="fa-solid fa-database oracle-icon-color"></i>
+        <span>Oracle VM <span class="semi-bold oracle-gradient">HA-Sim</span></span>
+      </div>
+      <nav class="header-nav">
+        <a href="#ovm-simulator" class="nav-link active"><i class="fa-solid fa-desktop"></i> Simulator</a>
+        <a href="#ovm-report" class="nav-link"><i class="fa-solid fa-file-invoice"></i> Lab Report</a>
+        <a href="../report/index.html" class="nav-link"><i class="fa-brands fa-microsoft"></i> Azure Lab</a>
+      </nav>
+      <div class="actions">
+        <button id="ovm-print-btn" class="btn btn-oracle"><i class="fa-solid fa-print"></i> Save/Print Report</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="main-content">
+
+    <!-- SECTION 1: ORACLE VM INTERACTIVE SIMULATOR -->
+    <section id="ovm-simulator" class="section-container no-print">
+      <div class="section-header">
+        <h2 class="section-title">Oracle VM HA Server Pool Simulator</h2>
+        <p class="section-subtitle">Simulate server pool behaviour, heartbeat monitoring, failover scenarios, and shared storage events as defined in the Oracle VM HA spec.</p>
+      </div>
+
+      <div class="simulator-grid">
+        <!-- Controls -->
+        <div class="card control-card">
+          <div class="card-header">
+            <h3><i class="fa-solid fa-sliders oracle-icon-color"></i> Control Center</h3>
+          </div>
+          <div class="card-body">
+            <div class="simulation-controls">
+
+              <div class="control-group">
+                <label>Heartbeat & Health Monitoring</label>
+                <button id="ovm-toggle-heartbeat" class="btn btn-oracle-success w-100">
+                  <i class="fa-solid fa-heartbeat"></i> Start Heartbeat Monitor
+                </button>
+              </div>
+
+              <div class="control-group">
+                <label>Scenario 3 — Unexpected Host Failure</label>
+                <div class="btn-grid">
+                  <button id="ovm-fail-server1" class="btn btn-outline-danger">
+                    <i class="fa-solid fa-bolt"></i> Fail OVM Server 1
+                  </button>
+                  <button id="ovm-fail-server2" class="btn btn-outline-danger">
+                    <i class="fa-solid fa-bolt"></i> Fail OVM Server 2
+                  </button>
+                </div>
+              </div>
+
+              <div class="control-group">
+                <label>Scenario 1/2 — Graceful Restart</label>
+                <div class="btn-grid">
+                  <button id="ovm-restart-server1" class="btn btn-outline-warning">
+                    <i class="fa-solid fa-arrows-rotate"></i> Restart Server 1
+                  </button>
+                  <button id="ovm-restart-server2" class="btn btn-outline-warning">
+                    <i class="fa-solid fa-arrows-rotate"></i> Restart Server 2
+                  </button>
+                </div>
+              </div>
+
+              <div class="control-group">
+                <label>Master Failure — Section 9.1.4</label>
+                <button id="ovm-fail-master" class="btn btn-outline-danger w-100">
+                  <i class="fa-solid fa-crown"></i> Fail Server Pool Master
+                </button>
+              </div>
+
+              <div class="control-group">
+                <label>Storage Events</label>
+                <div class="btn-grid">
+                  <button id="ovm-storage-fail" class="btn btn-outline-danger">
+                    <i class="fa-solid fa-hard-drive"></i> Shared Storage Fail
+                  </button>
+                  <button id="ovm-storage-restore" class="btn btn-outline-info">
+                    <i class="fa-solid fa-plug"></i> Restore Storage
+                  </button>
+                </div>
+              </div>
+
+              <button id="ovm-reset" class="btn btn-secondary w-100 mt-2">
+                <i class="fa-solid fa-rotate-left"></i> Reset Simulation
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- SVG Diagram -->
+        <div class="card diagram-card">
+          <div class="card-header">
+            <h3><i class="fa-solid fa-network-wired oracle-icon-color"></i> Oracle VM Server Pool Architecture</h3>
+          </div>
+          <div class="card-body diagram-wrapper">
+            <svg viewBox="0 0 820 500" width="100%" height="100%" id="ovm-svg">
+              <defs>
+                <pattern id="ovm-grid" width="40" height="40" patternUnits="userSpaceOnUse">
+                  <path d="M 40 0 L 0 0 0 40" fill="none" stroke="rgba(255,100,0,0.04)" stroke-width="1"/>
+                </pattern>
+                <linearGradient id="oracle-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#c0392b" />
+                  <stop offset="100%" stop-color="#e67e22" />
+                </linearGradient>
+                <linearGradient id="storage-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#2980b9" />
+                  <stop offset="100%" stop-color="#6dd5fa" />
+                </linearGradient>
+              </defs>
+              <rect width="100%" height="100%" fill="url(#ovm-grid)" rx="8"/>
+
+              <!-- SERVER POOL BOUNDARY -->
+              <rect x="10" y="20" width="800" height="460" rx="12" fill="none" stroke="rgba(230, 126, 34, 0.25)" stroke-width="2" stroke-dasharray="6 4"/>
+              <text x="28" y="46" fill="rgba(230, 126, 34, 0.7)" font-size="12" font-weight="bold" letter-spacing="1">ORACLE VM SERVER POOL</text>
+
+              <!-- Oracle VM Manager Node (top center) -->
+              <g transform="translate(410, 75)" id="ovm-manager-node">
+                <rect x="-90" y="-28" width="180" height="56" rx="8" fill="#1a1005" stroke="#e67e22" stroke-width="2"/>
+                <foreignObject x="-80" y="-20" width="32" height="32" pointer-events="none">
+                  <div style="color:#e67e22; font-size:18px; display:flex; align-items:center; justify-content:center; height:100%;"><i class="fa-solid fa-gears"></i></div>
+                </foreignObject>
+                <text x="-40" y="-4" fill="#fff" font-size="11" font-weight="600">Oracle VM Manager</text>
+                <text x="-40" y="10" fill="rgba(230,126,34,0.7)" font-size="9">Management Layer</text>
+              </g>
+
+              <!-- Server Pool Master tag -->
+              <g transform="translate(150, 210)" id="ovm-server1-node">
+                <rect x="-100" y="-50" width="200" height="100" rx="8" fill="#0d1a0f" stroke="#22c55e" stroke-width="2.5" id="ovm-s1-rect"/>
+                <foreignObject x="-90" y="-40" width="36" height="36" pointer-events="none">
+                  <div id="ovm-s1-icon" style="color:#22c55e; font-size:20px; display:flex; align-items:center; justify-content:center; height:100%;"><i class="fa-solid fa-server"></i></div>
+                </foreignObject>
+                <text x="-47" y="-12" fill="#fff" font-size="11" font-weight="700">OVM Server 1</text>
+                <text x="-47" y="3" fill="#6ee7b7" font-size="9" id="ovm-s1-role">Server Pool Master ★</text>
+                <text x="-47" y="17" fill="#22c55e" font-size="9" id="ovm-s1-status">Online — 3 VMs running</text>
+                <!-- Heartbeat pulse -->
+                <circle r="5" fill="#22c55e" id="ovm-hb1" cx="82" cy="-38" opacity="0"/>
+              </g>
+
+              <!-- Server 2 -->
+              <g transform="translate(410, 210)" id="ovm-server2-node">
+                <rect x="-100" y="-50" width="200" height="100" rx="8" fill="#0d1a0f" stroke="#22c55e" stroke-width="2.5" id="ovm-s2-rect"/>
+                <foreignObject x="-90" y="-40" width="36" height="36" pointer-events="none">
+                  <div id="ovm-s2-icon" style="color:#22c55e; font-size:20px; display:flex; align-items:center; justify-content:center; height:100%;"><i class="fa-solid fa-server"></i></div>
+                </foreignObject>
+                <text x="-47" y="-12" fill="#fff" font-size="11" font-weight="700">OVM Server 2</text>
+                <text x="-47" y="3" fill="#60a5fa" font-size="9">Member Node</text>
+                <text x="-47" y="17" fill="#22c55e" font-size="9" id="ovm-s2-status">Online — 2 VMs running</text>
+                <circle r="5" fill="#22c55e" id="ovm-hb2" cx="82" cy="-38" opacity="0"/>
+              </g>
+
+              <!-- Server 3 -->
+              <g transform="translate(670, 210)" id="ovm-server3-node">
+                <rect x="-100" y="-50" width="200" height="100" rx="8" fill="#0d1a0f" stroke="#22c55e" stroke-width="2.5" id="ovm-s3-rect"/>
+                <foreignObject x="-90" y="-40" width="36" height="36" pointer-events="none">
+                  <div id="ovm-s3-icon" style="color:#22c55e; font-size:20px; display:flex; align-items:center; justify-content:center; height:100%;"><i class="fa-solid fa-server"></i></div>
+                </foreignObject>
+                <text x="-47" y="-12" fill="#fff" font-size="11" font-weight="700">OVM Server 3</text>
+                <text x="-47" y="3" fill="#60a5fa" font-size="9">Member Node</text>
+                <text x="-47" y="17" fill="#22c55e" font-size="9" id="ovm-s3-status">Online — 2 VMs running</text>
+                <circle r="5" fill="#22c55e" id="ovm-hb3" cx="82" cy="-38" opacity="0"/>
+              </g>
+
+              <!-- Connections: Manager to servers -->
+              <line x1="410" y1="103" x2="150" y2="160" stroke="rgba(230,126,34,0.25)" stroke-width="2" stroke-dasharray="4 3"/>
+              <line x1="410" y1="103" x2="410" y2="160" stroke="rgba(230,126,34,0.25)" stroke-width="2" stroke-dasharray="4 3"/>
+              <line x1="410" y1="103" x2="670" y2="160" stroke="rgba(230,126,34,0.25)" stroke-width="2" stroke-dasharray="4 3"/>
+
+              <!-- Server interconnect (heartbeat paths) -->
+              <line x1="250" y1="210" x2="310" y2="210" stroke="rgba(34,197,94,0.2)" stroke-width="3" id="hb-path-1-2"/>
+              <line x1="510" y1="210" x2="570" y2="210" stroke="rgba(34,197,94,0.2)" stroke-width="3" id="hb-path-2-3"/>
+
+              <!-- Heartbeat packets -->
+              <circle r="5" fill="#22c55e" id="ovm-hb-packet-12" opacity="0">
+                <animateMotion dur="1s" repeatCount="indefinite" path="M 250 210 L 310 210" id="anim-hb-12"/>
+              </circle>
+              <circle r="5" fill="#22c55e" id="ovm-hb-packet-23" opacity="0">
+                <animateMotion dur="1s" repeatCount="indefinite" path="M 510 210 L 570 210" id="anim-hb-23"/>
+              </circle>
+
+              <!-- Shared Storage Tier -->
+              <rect x="60" y="370" width="700" height="90" rx="10" fill="rgba(41, 128, 185, 0.05)" stroke="rgba(109, 213, 250, 0.3)" stroke-width="2" id="storage-border"/>
+              <text x="78" y="394" fill="rgba(109,213,250,0.8)" font-size="11" font-weight="bold" letter-spacing="1">SHARED STORAGE TIER — CLUSTER ROOT (/OVS)</text>
+
+              <!-- Storage nodes -->
+              <g transform="translate(220, 420)" id="storage-iscsi">
+                <rect x="-70" y="-22" width="140" height="44" rx="5" fill="#071826" stroke="#2980b9" stroke-width="1.5"/>
+                <text x="-55" y="-4" fill="#6dd5fa" font-size="9" font-weight="600"><tspan dy="0">iSCSI / OCFS2</tspan></text>
+                <text x="-55" y="10" fill="#93c5fd" font-size="8" id="storage-iscsi-status">Mounted • Healthy</text>
+              </g>
+              <g transform="translate(410, 420)" id="storage-nfs">
+                <rect x="-70" y="-22" width="140" height="44" rx="5" fill="#071826" stroke="#2980b9" stroke-width="1.5"/>
+                <text x="-55" y="-4" fill="#6dd5fa" font-size="9" font-weight="600"><tspan dy="0">NFS fileserver.example.com</tspan></text>
+                <text x="-55" y="10" fill="#93c5fd" font-size="8" id="storage-nfs-status">Cluster Root Active</text>
+              </g>
+              <g transform="translate(600, 420)" id="storage-san">
+                <rect x="-70" y="-22" width="140" height="44" rx="5" fill="#071826" stroke="#2980b9" stroke-width="1.5"/>
+                <text x="-55" y="-4" fill="#6dd5fa" font-size="9" font-weight="600"><tspan dy="0">SAN / Fibre Channel</tspan></text>
+                <text x="-55" y="10" fill="#93c5fd" font-size="8" id="storage-san-status">High Throughput • OK</text>
+              </g>
+
+              <!-- Connections: servers to storage -->
+              <line x1="150" y1="260" x2="150" y2="398" stroke="rgba(109,213,250,0.15)" stroke-width="2" stroke-dasharray="3 3"/>
+              <line x1="410" y1="260" x2="410" y2="398" stroke="rgba(109,213,250,0.15)" stroke-width="2" stroke-dasharray="3 3"/>
+              <line x1="670" y1="260" x2="670" y2="398" stroke="rgba(109,213,250,0.15)" stroke-width="2" stroke-dasharray="3 3"/>
+
+              <!-- Heartbeat file label -->
+              <text x="90" y="465" fill="rgba(255,255,255,0.18)" font-size="8.5" font-style="italic">Heartbeat: fileserver.example.com:/OVS/.server_pool_hb</text>
+            </svg>
+          </div>
+        </div>
+
+        <!-- Telemetry -->
+        <div class="card monitor-card">
+          <div class="card-header">
+            <h3><i class="fa-solid fa-chart-line oracle-icon-color"></i> Server Pool Telemetry</h3>
+          </div>
+          <div class="card-body">
+            <div class="metrics-grid">
+              <div class="metric-item">
+                <span class="metric-label">Active Servers</span>
+                <span class="metric-value text-success" id="ovm-active-servers">3 / 3</span>
+              </div>
+              <div class="metric-item">
+                <span class="metric-label">Pool Status</span>
+                <span class="metric-value text-success" id="ovm-pool-status">Healthy</span>
+              </div>
+              <div class="metric-item">
+                <span class="metric-label">HA Status</span>
+                <span class="metric-value text-success" id="ovm-ha-status">Active</span>
+              </div>
+              <div class="metric-item">
+                <span class="metric-label">Heartbeat</span>
+                <span class="metric-value" id="ovm-hb-status">Running</span>
+              </div>
+              <div class="metric-item">
+                <span class="metric-label">Shared Storage</span>
+                <span class="metric-value text-success" id="ovm-storage-status">Mounted</span>
+              </div>
+              <div class="metric-item">
+                <span class="metric-label">Quorum</span>
+                <span class="metric-value text-success" id="ovm-quorum">Established</span>
+              </div>
+            </div>
+            <div class="log-console-container">
+              <label><i class="fa-solid fa-terminal"></i> Oracle VM Agent Log</label>
+              <div class="log-console" id="ovm-log-console">
+                <div class="log-line text-muted">[AGENT] Oracle VM HA Simulator ready.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 2: ACADEMIC REPORT -->
+    <section id="ovm-report" class="section-container print-only-wrapper">
+      <div class="paper-container">
+
+        <div class="academic-header">
+          <h1 class="report-main-title">Chapter 9: High Availability (HA) in Oracle VM</h1>
+          <h2 class="report-subtitle">Oracle VM Server User's Guide — Release 2.1 | Lab Analysis and Implementation</h2>
+          <div class="academic-meta">
+            <div class="meta-item"><strong>Course:</strong> Cloud Infrastructure Engineering</div>
+            <div class="meta-item"><strong>Date:</strong> May 2026</div>
+            <div class="meta-item"><strong>Platform:</strong> Oracle VM Server 2.1.2+</div>
+            <div class="meta-item"><strong>Reference:</strong> Oracle Documentation (E10898)</div>
+          </div>
+        </div>
+
+        <div class="divider"></div>
+
+        <section class="report-section">
+          <h3>1. Introduction</h3>
+          <p>High Availability (HA) in Oracle VM is a <strong>clustering and automated failover mechanism</strong> designed to ensure that virtual machine guests remain operational even when a physical Oracle VM Server fails, restarts, or becomes unreachable from the network. HA management is performed exclusively through Oracle VM Manager; the Oracle VM Server daemon alone cannot provide HA functionality and must operate within a managed server pool to leverage these capabilities.</p>
+          <p>This report covers the complete HA architecture as defined in the Oracle VM Server User's Guide, Release 2.1, examining the storage configuration requirements, cluster creation procedures, heartbeat mechanism design, and the four distinct failover scenarios. A practical simulation of all failure modes was performed using the interactive HA Simulator.</p>
+        </section>
+
+        <section class="report-section">
+          <h3>2. HA Architecture Overview</h3>
+          <p>Oracle VM HA operates at the <strong>server pool level</strong>, which is a logical grouping of multiple Oracle VM Server hosts. The core components of the HA architecture are:</p>
+          <div class="concepts-grid">
+            <div class="concept-box-item">
+              <h4><i class="fa-solid fa-gears"></i> Oracle VM Manager</h4>
+              <p>The centralised management layer. Orchestrates all HA configuration, cluster creation, guest migrations, and failure recovery. Communicates with Oracle VM Agents running on each server host.</p>
+            </div>
+            <div class="concept-box-item">
+              <h4><i class="fa-solid fa-server"></i> Server Pool Master</h4>
+              <p>A designated Oracle VM Server that acts as the authoritative cluster coordinator. Responsible for cluster state decisions and guest placement. Its failure disrupts HA until cluster re-election or recovery.</p>
+            </div>
+            <div class="concept-box-item">
+              <h4><i class="fa-solid fa-hard-drive"></i> Shared Storage</h4>
+              <p>A mandatory shared storage layer (OCFS2 over iSCSI/SAN, or NFS) accessible by all servers in the pool. All VM disk images reside on shared storage, enabling any server to restart any guest after a failure.</p>
+            </div>
+            <div class="concept-box-item">
+              <h4><i class="fa-solid fa-heartbeat"></i> Heartbeat Mechanism</h4>
+              <p>Continuously monitors server health. For NFS clusters, a heartbeat file at <code>fileserver.example.com:/OVS/.server_pool_hb</code> is polled. OCFS2 uses a built-in distributed heartbeat protocol. Detects node failures and prevents split-brain conditions.</p>
+            </div>
+          </div>
+
+          <p><strong>Core Requirements</strong> (all five must be met for HA to function):</p>
+          <ol class="methodology-list">
+            <li>A clustered server pool</li>
+            <li>Shared storage accessible by all servers in the pool</li>
+            <li>Cluster root configured and mounted at <code>/OVS</code></li>
+            <li>Oracle VM Server Release 2.1.2 or above on all nodes</li>
+            <li>HA enabled at <strong>both</strong> the Server Pool level <strong>and</strong> the Guest (VM) level</li>
+          </ol>
+          <div class="warning-alert">
+            <strong>Critical:</strong> HA must be enabled in both places simultaneously. Enabling HA at the server pool level without enabling it on individual guest VMs — or vice versa — will result in HA not functioning.
+          </div>
+        </section>
+
+        <section class="report-section">
+          <h3>3. Failover Scenarios</h3>
+          <p>The Oracle VM HA specification defines four distinct failover scenarios, each with different triggers and recovery mechanisms:</p>
+          <table class="report-table">
+            <thead>
+              <tr><th>Scenario</th><th>Trigger</th><th>Recovery Mechanism</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>1 – Host Restart via OVM Manager</strong></td>
+                <td>Administrator-initiated restart through the management GUI</td>
+                <td>Administrator is prompted to live-migrate guests. Any non-migrated guests are automatically restarted on available servers.</td>
+              </tr>
+              <tr>
+                <td><strong>2 – Host Restart via Command Line</strong></td>
+                <td>Administrator restarts the server OS via SSH or console</td>
+                <td>Oracle VM Agent detects the departure and automatically restarts affected guests on another healthy server in the pool.</td>
+              </tr>
+              <tr>
+                <td><strong>3 – Unexpected Host Failure</strong></td>
+                <td>Hardware failure, kernel panic, power outage, network isolation</td>
+                <td>Heartbeat timeout detected. All running guests on the failed server are automatically restarted on available servers.</td>
+              </tr>
+              <tr>
+                <td><strong>4 – No Available Servers</strong></td>
+                <td>All servers in the pool have failed simultaneously</td>
+                <td>Guests remain powered off. They are automatically restarted once a server becomes available again and rejoins the pool.</td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+
+        <section class="report-section">
+          <h3>4. Shared Storage Configuration</h3>
+          <p>Shared storage is a <strong>non-negotiable architectural requirement</strong> for Oracle VM HA. Local storage is explicitly unsupported. Three storage backends are supported:</p>
+          <table class="report-table">
+            <thead>
+              <tr><th>Storage Type</th><th>Protocol</th><th>Filesystem</th><th>Use Case</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>OCFS2 over iSCSI</td>
+                <td>IP-based block storage</td>
+                <td>OCFS2</td>
+                <td>Cost-effective, standard enterprise</td>
+              </tr>
+              <tr>
+                <td>OCFS2 over SAN</td>
+                <td>Fibre Channel or iSCSI block</td>
+                <td>OCFS2</td>
+                <td>High-performance, low latency</td>
+              </tr>
+              <tr>
+                <td>NFS</td>
+                <td>File-level over Ethernet</td>
+                <td>NFS</td>
+                <td>Simpler setup, lower complexity</td>
+              </tr>
+            </tbody>
+          </table>
+
+          <p><strong>OCFS2 formatting command used in the lab:</strong></p>
+          <div class="equation-box">mkfs.ocfs2 -L mylabel -b 4K -C 4K -J size=64M -N 16 /dev/sdb1</div>
+
+          <p>The <code>-N 16</code> flag specifies a maximum of 16 cluster nodes, while <code>-J size=64M</code> allocates a 64 MB journal for filesystem metadata consistency during failures.</p>
+        </section>
+
+        <section class="report-section">
+          <h3>5. Cluster Creation Procedures</h3>
+          <p>Clusters are created on the Server Pool Master using Oracle VM's cluster toolchain. The procedures differ slightly between NFS and OCFS2 cluster types:</p>
+
+          <div class="concepts-grid">
+            <div class="concept-box-item">
+              <h4><i class="fa-solid fa-folder-open"></i> NFS Cluster Setup</h4>
+              <p>
+                1. <code>/usr/lib/ovs/ovs-cluster-configure</code><br>
+                2. <code>/usr/lib/ovs/ovs-makerepo example.com:/OVS C "cluster root"</code><br>
+                3. <code>/usr/lib/ovs/ovs-cluster-check --master --alter-fstab</code>
+              </p>
+            </div>
+            <div class="concept-box-item">
+              <h4><i class="fa-solid fa-database"></i> OCFS2 Cluster Setup</h4>
+              <p>
+                1. Format: <code>mkfs.ocfs2 ... /dev/sda1</code><br>
+                2. <code>/usr/lib/ovs/ovs-cluster-configure</code><br>
+                3. <code>/usr/lib/ovs/ovs-makerepo /dev/sda1 C "cluster root"</code><br>
+                4. <code>/usr/lib/ovs/ovs-cluster-check --master --alter-fstab</code>
+              </p>
+            </div>
+          </div>
+
+          <p>The <code>--alter-fstab</code> flag in the validation step updates <code>/etc/fstab</code> to ensure the cluster root is remounted automatically after a server reboot, maintaining HA continuity across maintenance restarts.</p>
+        </section>
+
+        <section class="report-section">
+          <h3>6. Enabling HA</h3>
+          <p>Activating HA in Oracle VM requires two distinct enablement steps. First, HA must be enabled at the server pool level in Oracle VM Manager. Second, HA must be enabled on each guest VM. Both steps are required for HA to operate correctly.</p>
+          <ul class="methodology-list">
+            <li>Login to Oracle VM Manager and enable HA for the server pool.</li>
+            <li>The Oracle VM Agent configures the cluster, creates the heartbeat device or heartbeat file, and propagates configuration files to all pool hosts.</li>
+            <li>Enable the HA flag for the guest VM during creation or by modifying an existing VM's settings.</li>
+            <li>If either the server pool or the VM is not HA-enabled, automatic failover will not occur.</li>
+          </ul>
+        </section>
+
+        <section class="report-section">
+          <h3>7. Heartbeat and Cluster Root</h3>
+          <p>Oracle VM HA depends on a shared cluster root mounted at <code>/OVS</code> across all server pool nodes. The shared cluster root is the foundation for VM disk access and health monitoring.</p>
+          <ul class="methodology-list">
+            <li>For NFS-based HA, Oracle VM uses a heartbeat file such as <code>fileserver.example.com:/OVS/.server_pool_hb</code> to detect node availability.</li>
+            <li>OCFS2 clusters provide a built-in distributed heartbeat mechanism at the filesystem layer.</li>
+            <li>Heartbeat monitoring ensures failed nodes are detected quickly and prevents split-brain by validating cluster membership before failover decisions are made.</li>
+          </ul>
+        </section>
+
+        <section class="report-section">
+          <h3>8. Operational Flow Summary</h3>
+          <ol class="methodology-list">
+            <li>Server health is monitored continuously via heartbeat messaging.</li>
+            <li>Failure detection occurs when heartbeat packets stop or shared storage becomes inaccessible.</li>
+            <li>Oracle VM Agent selects a target server based on pool availability and capacity.</li>
+            <li>Affected guest VMs are restarted on the target host using the shared storage repository.</li>
+            <li>Minimal downtime is achieved by automating this process, although guests may require a cold reboot.</li>
+          </ol>
+        </section>
+
+        <section class="report-section">
+          <h3>9. HA vs Live Migration Comparison</h3>
+          <table class="report-table">
+            <thead>
+              <tr><th>Criterion</th><th>HA (High Availability)</th><th>Live Migration</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><strong>Trigger</strong></td><td>Unplanned failure event</td><td>Planned maintenance action</td></tr>
+              <tr><td><strong>Downtime</strong></td><td>Short restart (guest reboots)</td><td>Near-zero (memory state transferred)</td></tr>
+              <tr><td><strong>Automation</strong></td><td>Fully automatic via Oracle VM Agent</td><td>Administrator-initiated</td></tr>
+              <tr><td><strong>Guest State</strong></td><td>Guest OS reboots (cold start)</td><td>Guest OS remains running seamlessly</td></tr>
+              <tr><td><strong>Storage Requirement</strong></td><td>Shared storage mandatory</td><td>Shared storage mandatory</td></tr>
+            </tbody>
+          </table>
+        </section>
+
+        <section class="report-section">
+          <h3>7. Limitations and Design Considerations</h3>
+          <p>Oracle VM HA is a powerful resiliency mechanism but carries specific constraints that must be factored into any enterprise architecture plan:</p>
+          <ul class="methodology-list">
+            <li><strong>Shared Storage is Mandatory:</strong> Local storage cannot be used. The entire HA model relies on guest disk images being accessible from any server in the pool.</li>
+            <li><strong>Master Failure Disrupts HA:</strong> If the Server Pool Master crashes before it can transfer its role, HA is suspended until cluster re-election completes or an administrator intervenes.</li>
+            <li><strong>Not a Disaster Recovery (DR) Solution:</strong> HA protects within a single server pool. A datacenter-level failure would affect all nodes. Separate DR replication is required for geographic redundancy.</li>
+            <li><strong>Release Compatibility:</strong> Oracle VM Server must be at Release 2.1.2 or later on every server in the pool. Mixed-version pools are incompatible with the HA feature set.</li>
+            <li><strong>Quorum Requirement:</strong> Clusters should maintain an odd number of voting nodes (minimum 3) to prevent split-brain scenarios where the cluster cannot establish a quorum majority.</li>
+          </ul>
+        </section>
+
+        <section class="report-section">
+          <h3>8. Best Practices Summary</h3>
+          <table class="report-table">
+            <thead><tr><th>Component</th><th>Recommendation</th></tr></thead>
+            <tbody>
+              <tr><td>Storage</td><td>Enterprise SAN with redundant paths, or high-availability NFS with multiple export paths</td></tr>
+              <tr><td>Networking</td><td>Dual NIC bonding on all server hosts; separate management and storage VLANs</td></tr>
+              <tr><td>Cluster Size</td><td>Minimum 3 nodes; prefer odd numbers for quorum stability</td></tr>
+              <tr><td>Quorum</td><td>Ensure odd node count; consider a dedicated quorum disk device</td></tr>
+              <tr><td>Backup</td><td>Maintain a separate disaster recovery plan with off-site VM replication</td></tr>
+              <tr><td>Testing</td><td>Regularly simulate all four failover scenarios; validate automatic guest recovery</td></tr>
+            </tbody>
+          </table>
+        </section>
+
+        <section class="report-section">
+          <h3>9. Conclusion</h3>
+          <p>Oracle VM High Availability represents a mature, production-grade resiliency framework for private cloud environments. By combining clustered server pools, shared OCFS2 or NFS storage, heartbeat-based health monitoring, and the Oracle VM Agent's automated restart logic, it delivers a comprehensive automated failover solution that minimises guest downtime across all four major failure scenarios.</p>
+          <p>The architecture's key strength is its transparency to guest operating systems — VMs are restarted on any available host without manual intervention. However, its dependency on a healthy Server Pool Master and accessible shared storage means that these components must themselves be designed with redundancy in mind to avoid becoming single points of failure in the overall HA design.</p>
+
+          <div class="references-section">
+            <h4>References</h4>
+            <p class="reference-item">[1] Oracle Corporation. (n.d.). <em>High Availability (HA) — Oracle VM Server User's Guide, Release 2.1</em>. Oracle Documentation. Retrieved February 17, 2026, from https://docs.oracle.com/cd/E11081_01/doc/doc.21/e10898/ha.htm</p>
+          </div>
+        </section>
+
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="app-footer no-print">
+    <div class="footer-container">
+      <p>&copy; 2026 Cloud Infrastructure Labs — Oracle VM HA | <a href="../report/index.html" style="color:inherit">↩ Back to Azure Lab</a></p>
+    </div>
+  </footer>
+
+  <script src="oracle_app.js"></script>
+</body>
+</html>

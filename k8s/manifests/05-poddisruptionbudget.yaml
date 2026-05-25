@@ -1,0 +1,10 @@
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: ha-demo-pdb
+  namespace: ha-pool
+spec:
+  minAvailable: 2
+  selector:
+    matchLabels:
+      app: ha-demo

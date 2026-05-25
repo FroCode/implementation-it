@@ -1,0 +1,39 @@
+flowchart TB
+  subgraph Pool[Oracle VM Server Pool]
+    direction TB
+    Manager[Oracle VM Manager]
+    Master[Server Pool Master]
+    S1[Oracle VM Server 1]
+    S2[Oracle VM Server 2]
+    S3[Oracle VM Server 3]
+    Shared[Shared Storage /OVS]
+  end
+
+  Manager -->|Manages HA| Master
+  Manager -->|Coordinates| S1
+  Manager -->|Coordinates| S2
+  Manager -->|Coordinates| S3
+
+  Master -->|Heartbeat + quorum| S1
+  Master -->|Heartbeat + quorum| S2
+  Master -->|Heartbeat + quorum| S3
+  S1 -->|Mount /OVS| Shared
+  S2 -->|Mount /OVS| Shared
+  S3 -->|Mount /OVS| Shared
+
+  Shared -->|VM disks available| S1
+  Shared -->|VM disks available| S2
+  Shared -->|VM disks available| S3
+
+  subgraph HA[HA Failover Behavior]
+    direction LR
+    HA1[Host restart via Manager]
+    HA2[Host restart via CLI]
+    HA3[Unexpected host failure]
+    HA4[No available servers]
+  end
+
+  Master -->|Triggers| HA1
+  Master -->|Triggers| HA2
+  Master -->|Triggers| HA3
+  Master -->|Triggers| HA4

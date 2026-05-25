@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: ha-demo
+  namespace: ha-pool
+spec:
+  type: ClusterIP
+  selector:
+    app: ha-demo
+  ports:
+    - port: 80
+      targetPort: 80
