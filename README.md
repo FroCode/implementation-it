@@ -1,6 +1,6 @@
 # Cloud Infrastructure HA Labs
 
-This repository contains four complete, production-quality lab implementations for university Cloud Infrastructure Engineering coursework on High Availability (HA) virtual machine architectures.
+This repository contains four complete, production-quality lab implementations Cloud Infrastructure Engineering on High Availability (HA) virtual machine architectures.
 
 ---
 
@@ -180,18 +180,6 @@ implementation-it/
 
 ---
 
-## Saving a PDF Report
-
-In both simulators, click **"Save/Print Report"** in the top-right header. The page includes `@media print` CSS rules that:
-- Hide the interactive simulator and nav elements
-- Render the academic report in clean black-on-white typography
-- Apply proper page breaks and justify text for professional PDF output
-
-Use **"Save as PDF"** in your browser's print dialog.
-
----
-
-## References
 1. Sirohi, V. (2025). *Lab 2: Deploying High-Availability VMs on Azure*. Medium. https://medium.com/@sirohi-v/lab-2-deploying-high-availability-vms-on-azure-full-lab-setup-explained-d7379dd0f1dc
 2. Microsoft Azure Docs (2026). *Manage availability of Linux VMs*. https://learn.microsoft.com/en-us/azure/virtual-machines/linux/manage-availability
 3. Oracle Corporation (n.d.). *High Availability (HA) — Oracle VM Server User's Guide, Release 2.1*. https://docs.oracle.com/cd/E11081_01/doc/doc.21/e10898/ha.htm
